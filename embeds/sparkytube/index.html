@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<base target="_blank">
+<title>SparkyTube</title>
+<style>
+:root{--bg:#000036;--card:#0a1258;--line:#1b2568;--gold:#f0b429;--text:#edeef5;--dim:#a6acc7}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:auto;min-height:0}
+body{background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:hidden;overflow-y:auto}
+button,input{font:inherit;color:inherit}button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer;background:none;border:0;padding:0;text-align:left}
+a{color:var(--gold)}:focus-visible{outline:2px solid var(--gold)}
+#app{display:grid;grid-template:"top top" auto "nav main" minmax(0,1fr)/190px minmax(0,1fr);height:auto;grid-template-rows:auto auto;min-width:0}
+header{padding-top:max(8px,env(safe-area-inset-top))!important;grid-area:top;display:flex;gap:12px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:19px;white-space:nowrap}.logo b{color:var(--gold)}
+#search{flex:1;max-width:520px;margin:0 auto;min-width:0;background:#00002a;border:1px solid var(--line);border-radius:99px;padding:8px 16px;font-size:16px}
+nav{grid-area:nav;display:flex;flex-direction:column;gap:2px;padding:8px;align-self:start;position:sticky;top:0;background:var(--bg)}
+nav button{padding:10px 12px;border-radius:10px;display:flex;gap:12px;align-items:center}
+nav button[aria-current=true]{background:var(--card);font-weight:700;color:var(--gold)}
+main{grid-area:main;min-width:0;overflow:visible;padding:12px 16px 220px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px}
+.chips button,.pill{padding:7px 14px;border-radius:8px;background:var(--card);white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--text);color:var(--bg);font-weight:700}
+.pill.gold{background:var(--gold);color:var(--bg);font-weight:700;text-decoration:none}
+.channel{display:flex;gap:14px;align-items:center;margin:4px 0 14px;flex-wrap:wrap}
+.avatar{width:54px;height:54px;border-radius:50%;background:var(--card);border:2px solid var(--gold);display:grid;place-items:center;font-size:26px;flex:none}
+.avatar.small{width:36px;height:36px;font-size:17px}
+h2{font-size:18px;margin:6px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px 14px}
+.v{display:block;width:100%;content-visibility:auto;contain-intrinsic-size:auto 260px}.v img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;background:#000;display:block}
+.v .info{display:flex;gap:10px;margin-top:8px}
+.t{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.m{color:var(--dim);font-size:12px}
+.grid.shorts{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.grid.shorts img{aspect-ratio:9/16}
+/* one player that is either the big watch screen or a mini player */
+#watch{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px}
+#player{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+#player iframe{width:100%;height:100%;border:0;display:block}
+#watch.mini{position:fixed;right:12px;bottom:12px;width:280px;display:block;z-index:9;background:var(--card);border-radius:12px;box-shadow:0 8px 30px #000a}
+#watch.mini #upcol,#watch.mini .more{display:none}
+#watch.mini #wTitle{font-size:12px;margin:6px 10px;cursor:pointer;-webkit-line-clamp:1}
+#watch.off{display:none}
+#miniClose{display:none}#watch.mini #miniClose{display:block;position:absolute;top:-14px;left:-10px;width:32px;height:32px;border-radius:50%;background:var(--card);border:1px solid var(--gold);text-align:center}
+.channel>.who{flex:1;min-width:0}
+#wTitle{font-size:18px;margin:10px 0 6px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.up .v{display:flex;gap:8px;margin-bottom:10px}.up .v img{width:140px;flex:none;border-radius:8px}.up .info{margin:0;min-width:0}.up .avatar{display:none}
+.post,.ep{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px;max-width:680px}
+.body{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+.post .v{max-width:420px}
+audio{width:100%;margin-top:6px}
+.frame{width:100%;max-width:900px;aspect-ratio:16/9;border:0;border-radius:12px;background:#000;display:block}
+.chat{width:100%;max-width:900px;height:420px;border:0;border-radius:12px;margin-top:12px}
+.slot{display:flex;gap:12px;padding:4px 0}.slot span:first-child{width:80px;color:var(--dim);flex:none}.passed{opacity:.5}
+.card.pin{border:1px solid var(--gold)}
+.card{background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:10px;max-width:680px}.card h2{font-size:14px;color:var(--gold);margin:0 0 6px}
+footer{font-size:11px;color:var(--dim);margin-top:30px}
+.probe{position:fixed;left:-9999px;width:200px;height:120px}
+@media(max-width:820px){
+  #app{grid-template:"top" auto "main" auto/minmax(0,1fr)}
+  nav{position:fixed;top:auto;left:0;right:0;bottom:0;z-index:8;flex-direction:row;justify-content:space-between;gap:0;padding:4px 2px max(4px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+  nav button{flex-direction:column;justify-content:center;gap:0;font-size:10px;padding:4px 0;min-height:48px;min-width:0;flex:1}
+  nav span:first-child{font-size:18px}
+  main{padding:10px 10px 200px}
+  #watch{grid-template-columns:minmax(0,1fr)}
+  #watch.mini{width:200px;right:8px;bottom:calc(66px + env(safe-area-inset-bottom))}
+  .chips button,.pill{padding:10px 14px}
+  .up .v img{width:128px}
+  .grid{grid-template-columns:minmax(0,1fr)}.grid.shorts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* wide embeds: keep the player and its controls within reach */
+@media(min-width:1100px){#watch:not(.mini):not(.off) > div:first-child #player{max-width:1100px}}
+.sharebox{margin:10px 0;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+.sharebox input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;margin:6px 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><div class="logo">⚡ Sparky<b>Tube</b></div><input id="search" type="search" placeholder="Search" aria-label="Search"></header>
+  <nav id="nav" aria-label="SparkyTube"></nav>
+  <main id="main">
+    <section id="watch" class="off">
+      <div>
+        <div id="player"><div id="yt"></div></div>
+        <h2 class="t" id="wTitle"></h2>
+        <button id="miniClose" aria-label="Close the mini player">✕</button>
+        <div class="more">
+          <div class="channel"><div class="avatar small">⚡</div><div><b>JoshTheSparky</b><div class="m" id="wMeta"></div></div></div>
+          <div class="actions">
+            <button class="pill" id="prev">⏮ Previous</button><button class="pill" id="nextBtn">Next ⏭</button>
+            <button class="pill" id="save">☆ Save</button><button class="pill" id="share">Copy link</button><button class="pill" id="close">✕ Close</button>
+          </div>
+        </div>
+      </div>
+      <div class="up" id="upcol"><h2>Up next</h2><div id="upnext"></div></div>
+    </section>
+    <div id="view"></div>
+    <footer>Part of the JoshTheSparky network · <a href="https://www.joshthesparky.com" target="_blank" rel="noopener">https://www.joshthesparky.com</a> · Found a bug or wrong answer? Email <a href="mailto:ask@joshthesparky.com?subject=HELP">ask@joshthesparky.com</a> with HELP in the subject. Educational content only. Verify against your locally adopted NEC.</footer>
+  </main>
+</div>
+<div class="probe" aria-hidden="true"><div id="probe"></div></div>
+
+<script>
+/* ================= EDIT ME ================= */
+// OPTIONAL: a free YouTube Data API key adds upload dates and loads every video faster.
+// Restrict the key to your website in Google Cloud. Leave "" to run without one.
+const API_KEY = "";
+const CHANNEL = "UCFRVgEqV2Gw9nyje_vSuUFQ";   // @joshthesparky4
+const LISTS = { videos: "UULF" + CHANNEL.slice(2), shorts: "UUSH" + CHANNEL.slice(2), replays: "UULV" + CHANNEL.slice(2) };
+// Your series. reverse:true shows the last video in the playlist first.
+// order: "playlist" = the playlist's own order (newest first on your channel), "reverse" = flip it,
+// "episode" = newest episode number first (ties keep the playlist order).
+const SERIES = [
+  { name: "Deep NEC Web Browsing", list: "PLOie-_divhWg", order: "playlist" },   // 20 videos, Ep. 17 at the top
+  { name: "Binge Study", list: "PLUh9sX-ZXHyU", order: "playlist" },             // 71 videos
+  { name: "NEC Definitions A-Z", list: "PLAfeHzLgY7cU", order: "episode" },       // 24 videos, Ep. 24 at the top, Ep. 4 sits at the bottom
+  { name: "Breaks Down the NEC", list: "PLJnidMCNGp5M", order: "playlist" },      // 1 video
+  { name: "Brain Busters", list: "PLP3PFt3hLn9U", order: "playlist" },            // 6 videos, Part 5 down to Part 1
+  { name: "Sparky Reviews", list: "PLOz-zFNk0sVI", order: "playlist" }            // 5 videos
+];
+// Your "www.JoshTheSparky.com Radio Podcast" playlist (PLXtytvQM2Nfo). Its audio copies of episodes
+// also land in your uploads, so Home "All" hides a copy when the video version is there too.
+const PODCAST_PLAYLIST = "PLXtytvQM2Nfo";
+// Shorts saved from youtube.com/@joshthesparky4 on Dec 31, 2026 (newest first), used only if the Shorts playlist won't load.
+const SHORTS_SNAPSHOT = [
+  "7_xv1WPc4Ts", "sTTKEqthc9c", "3nhOu6U1TWc", "cFbGDK95Mtw", "3zfdtKoAM68", "FW1oG1qZq14", "hCdECbXsUwM", "z53uCdSJ9Gw",
+  "e2d9o9kbEME", "S8l1QOcDKBc", "AT5Clx5Ku24", "-sY12y4m3q0", "fT98v87VuUI", "bRGaYL3eJi0", "QrgFpCL9A6k", "wl4khw4uLz4",
+  "yvfCWsLqKbo", "yL5e5yggMM8", "h4CU9QnATyI", "i8rHsxdMWdM", "aVMg1xgbOQk", "z7eP3CS1dxQ", "iYsgZLVQ3c4", "6EVKQ5BOIXQ",
+  "1_Vblbe0mGk", "8FRRiSgXIik", "Q8bLOYWRySM", "JM7kY-fcWnM", "XUWdtZp92oM", "GTN1zWy_iCk", "2cLCj1Oqzpo", "bKJphhFqOhk",
+  "OEBzw_TKv6s", "hyJicAjwNEc", "7aslJCMyjJ8", "ufC-ZdRiDaA", "z03sfnynOLM", "ofKn55gHbGk", "wyPD6B9RjlQ", "sHGgTsv5YAQ",
+  "YZS2dxdqOXo", "YEr39gEX3Ec", "e8KPK2uRt8I", "je67NHip1PI", "WK0OHmI3Wsk", "0KocDqBv8gY", "oOBQ2Ja17UE", "Gm0q60f1r0k",
+  "HWLhPj4wSrQ", "XFWH3epDvUM", "o-cWwRu4Wus", "g83m02hXmnU", "5ELVZeHhRKM", "vxVWAJA4Evs", "w_5PK7e5hdo", "rJLcMp-NgrA",
+  "4UnOHnXZ8YI", "PUIEni6gmDw", "PPw8oFiH91A", "e93Ij4xAI4g", "8vcuPY5mIhE", "TaLbsYbTF-c", "ybatyrAhkRw", "9I2irHrro5o",
+  "E2ATCVHhdoU", "PpD9CmiVyg4", "tw5nbPhP09k", "ScwlqNRGjiE", "Xx7L-rLjByQ", "bkNgiwUI_E8", "5dHQiMVBlPQ", "D8LpevH1bU8",
+  "sbk6w1F4FLU", "84ydcUI7YcU", "z7EGtPwNuDA", "xRcHO_ZpzZY", "Zi_JzLz2X9g", "IbzxwDlR7_0", "7dka4nM-HZo", "0E6UQtE-le0",
+  "segVN3L-lXw", "DjkIN5XUOvw", "bDgBXats7Nc", "MCSsBuiNqWQ", "1NJEstUC7wk", "upGZyR1nJXc", "OyiwUCPUwXo", "cY9tZuZzFtg",
+  "xc2klWNiTx4", "e9wIXUUrw0k", "ApiYu9OO2F4", "vuql2J2NpJM", "70kFr1eLucI", "B1CGPjzG3r0", "KpOq9ajngCE", "rzfGMPs6DZM",
+  "rnM2Cubo-HM", "kD2zAFwbS1E", "5nctIpJVv-0", "glxxdGnQTCU",
+];
+const FEED_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vShX98U6dYaOO79a1fDYGbQkRnVHD679vXtstgNp8gRm0LuqByyBI2rwECqAyD2zd27r0KhYzN8FofU/pub?gid=215358759&single=true&output=csv";
+const SCHEDULE_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQtwMev7djVxSBtGFbx7WTxakwE7YM-vFFZkP6HAPyr31tkdGRhc-fvFfzG99JyLQMOic4LZV-0wbs-/pub?output=csv";
+const PODCAST = "https://media.rss.com/joshthesparky/feed.xml";
+const CHAT = "https://chat.restream.io/embed?token=e2630ec5-be28-4772-9226-fba16aad0613";
+
+/* =========================================== */
+
+const $ = s => document.querySelector(s);
+function el(tag, props = {}, ...kids) { const n = Object.assign(document.createElement(tag), props); n.append(...kids.filter(Boolean)); return n; }
+const ytId = s => (String(s).match(/(?:youtube\.com\/(?:watch\?v=|live\/|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/) || [])[1];
+const iframe = (src, title, cls = "frame") => el("iframe", { src, title, className: cls, allow: "autoplay; encrypted-media; fullscreen; picture-in-picture", allowFullscreen: true });
+// Browser storage can be blocked, so always wrap it.
+const store = {
+  memory: {},
+  get(k, d) {
+    if (Object.prototype.hasOwnProperty.call(this.memory, k)) return this.memory[k];
+    try { return JSON.parse(localStorage.getItem("st_" + k)) ?? d; } catch (e) { return d; }
+  },
+  set(k, v) {
+    try { localStorage.setItem("st_" + k, JSON.stringify(v)); delete this.memory[k]; }
+    catch (e) { this.memory[k] = v; }
+  }
+};
+const storedTitles = store.get("titles", {}), storedSaved = store.get("saved", []);
+const titles = storedTitles && typeof storedTitles === "object" && !Array.isArray(storedTitles) ? storedTitles : {};
+const dates = {}, saved = new Set(Array.isArray(storedSaved) ? storedSaved : []);
+
+// Open links in a new tab so a click never replaces SparkyTube or the Google Site around it.
+function outbound(a) {
+  a.setAttribute("target", "_blank");
+  const rel = new Set((a.getAttribute("rel") || "").split(/\s+/).filter(Boolean));
+  rel.delete("opener"); rel.add("noopener");
+  a.setAttribute("rel", [...rel].join(" "));
+}
+document.querySelectorAll("a[href]").forEach(outbound);
+for (const type of ["click", "auxclick", "contextmenu"]) document.addEventListener(type, e => {
+  const a = e.target.closest?.("a[href]");
+  if (!a) return;
+  if (!/^https?:|^mailto:/i.test(a.getAttribute("href") || "")) { e.preventDefault(); return; }
+  outbound(a);
+}, true);
+
+const pageTop = () => window.scrollTo(0, 0);
+
+/* ---------- CSV (handles quotes, commas and line breaks in cells) ---------- */
+function csvRows(text) {
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"' && q && text[i + 1] === '"') { cell += '"'; i++; }
+    else if (c === '"') q = !q;
+    else if (c === "," && !q) { row.push(cell); cell = ""; }
+    else if ((c === "\n" || c === "\r") && !q) { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  row.push(cell); rows.push(row);
+  return rows;
+}
+async function getText(url) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 10000);
+  try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw new Error(r.status); return await r.text(); }
+  finally { clearTimeout(t); }
+}
+
+/* ---------- YouTube: which videos are in a playlist ---------- */
+const apiReady = new Promise((ok, fail) => {
+  window.onYouTubeIframeAPIReady = ok;
+  document.head.append(el("script", { src: "https://www.youtube.com/iframe_api", onerror: fail }));
+  setTimeout(fail, 12000);
+});
+let probe, queue = Promise.resolve();
+const cache = {};
+async function viaKey(list) {
+  let out = [], page = "";
+  do {
+    const d = JSON.parse(await getText(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${list}&key=${API_KEY}&pageToken=${page}`));
+    d.items.forEach(i => { const s = i.snippet, id = s.resourceId.videoId; if (s.title !== "Private video" && s.title !== "Deleted video") { out.push(id); titles[id] = s.title; dates[id] = s.publishedAt; } });
+    page = d.nextPageToken || "";
+  } while (page);
+  return out;
+}
+// Without a key, a hidden player reads one playlist at a time.
+// A hidden player that is reused keeps reporting the PREVIOUS playlist's videos after cuePlaylist(),
+// so every chip showed the list loaded before it. A fresh hidden player per playlist reports the right videos.
+let probeCount = 0;
+function viaPlayer(list) {
+  const job = queue.then(async () => {
+    await apiReady;
+    const holder = document.createElement("div");
+    holder.id = "probe" + (++probeCount);
+    $(".probe").append(holder);
+    let p;
+    try {
+      p = await new Promise((ok, fail) => {
+        const q = new YT.Player(holder.id, { playerVars: { listType: "playlist", list }, events: { onReady: () => ok(q), onError: () => {} } });
+        setTimeout(() => fail(new Error("player")), 12000);
+      });
+      for (let i = 0; i < 25; i++) {
+        const ids = p.getPlaylist?.();
+        if (ids?.length) { await new Promise(r => setTimeout(r, 500)); return [...(p.getPlaylist?.() || ids)]; }
+        await new Promise(r => setTimeout(r, 400));
+      }
+      throw new Error("empty");
+    } finally {
+      try { p?.destroy?.(); } catch (e) {}
+      holder.remove();
+    }
+  });
+  queue = job.catch(() => {});
+  return job;
+}
+
+function getList(list) {
+  return cache[list] ||= (API_KEY ? viaKey(list).catch(() => viaPlayer(list)) : viaPlayer(list))
+    .catch(e => { if (list === LISTS.shorts && SHORTS_SNAPSHOT.length) return [...SHORTS_SNAPSHOT]; throw e; })
+    .then(ids => { ids = uniq(ids); ids.forEach(wantTitle); return ids; })
+    .catch(e => { delete cache[list]; throw e; });
+}
+
+/* ---------- titles (also what search looks through) ---------- */
+const wanted = []; let workers = 0;
+const failedTitles = new Set();
+function wantTitle(id) { if (!titles[id] && !wanted.includes(id)) { wanted.push(id); if (workers < 4) work(); } }
+async function work() {
+  workers++;
+  while (wanted.length) {
+    const id = wanted.shift();
+    try { titles[id] = JSON.parse(await getText("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent("https://www.youtube.com/watch?v=" + id))).title; }
+    catch (e) { failedTitles.add(id); continue; }
+    document.querySelectorAll(`[data-t="${id}"]`).forEach(n => n.textContent = titles[id]);
+    if (id === playing) $("#wTitle").textContent = titles[id];
+  }
+  if (!--workers) { store.set("titles", titles); if (query) render(); }
+}
+
+/* ---------- series order and duplicates ---------- */
+const uniq = ids => [...new Set(ids)];
+const EPISODE = /\b(?:episode|ep)\.?\s*(\d+)/i;
+const PART = /\bpart\s*(\d+)/i;
+function episodeOf(id) {
+  const t = titles[id] || "";
+  const m = t.match(EPISODE) || t.match(PART);
+  return m ? +m[1] : null;
+}
+// Newest episode first. Videos with no episode number stay right after the video they follow in the playlist.
+function byEpisode(ids) {
+  const groups = []; let last = null;
+  ids.forEach(id => {
+    const n = episodeOf(id);
+    if (n !== null || !groups.length) { last = { n, ids: [id] }; groups.push(last); }
+    else last.ids.push(id);
+  });
+  const numbered = groups.filter(g => g.n !== null).sort((a, b) => b.n - a.n);
+  const loose = groups.filter(g => g.n === null);
+  return [...loose, ...numbered].flatMap(g => g.ids);
+}
+function orderIds(ids, s) {
+  ids = uniq(ids);
+  if (!s) return ids;
+  if (s.order === "reverse" || s.reverse) return ids.reverse();
+  if (s.order === "episode") return byEpisode(ids);
+  return ids;
+}
+// Home "All": drop podcast audio copies that have a video version with the same title.
+const normTitle = t => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+async function withoutPodcastCopies(ids) {
+  let pod;
+  try { pod = new Set(await getList(PODCAST_PLAYLIST)); } catch (e) { return ids; }
+  const videoTitles = new Set(ids.filter(id => !pod.has(id)).map(id => normTitle(titles[id])).filter(Boolean));
+  return ids.filter(id => !(pod.has(id) && videoTitles.has(normTitle(titles[id]))));
+}
+
+/* ---------- video cards ---------- */
+const when_ = id => dates[id] ? new Date(dates[id]).toLocaleDateString() : "";
+function videoCard(id, list) {
+  const b = el("button", { className: "v" },
+    el("img", { src: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`, alt: "", loading: "lazy" }),
+    el("div", { className: "info" }, el("div", { className: "avatar small", textContent: "⚡" }),
+      el("div", {}, Object.assign(el("div", { className: "t", textContent: titles[id] || "Loading title…" }), {}), el("div", { className: "m", textContent: ["JoshTheSparky", when_(id)].filter(Boolean).join(" · ") }))));
+  b.querySelector(".t").dataset.t = id;
+  b.onclick = () => play(id, list);
+  wantTitle(id);
+  return b;
+}
+function grid(ids, cls = "grid", limit = 24) {
+  const box = el("div", {}), g = el("div", { className: cls }), more = el("button", { className: "pill", textContent: "Show more" });
+  let n = 0;
+  const add = () => { g.append(...ids.slice(n, n += limit).map(id => videoCard(id, ids))); more.hidden = n >= ids.length; };
+  more.onclick = add; add(); box.append(g, el("p", {}, more));
+  return box;
+}
+
+/* ---------- player: stays alive while you browse ---------- */
+let player, playing = "", playlist = [];
+const playerReady = apiReady.then(() => new Promise(ok => {
+  player = new YT.Player("yt", { width: "100%", height: "100%", playerVars: { playsinline: 1, rel: 0 },
+    events: { onReady: ok, onStateChange: e => { if (e.data === 0) step(1); if (e.data === 1) document.querySelectorAll("audio").forEach(a => a.pause()); } } });
+}));
+playerReady.catch(() => {});
+async function play(id, list) {
+  playing = id; if (list) playlist = list;
+  $("#watch").className = ""; $("#view").hidden = true; pageTop();
+  const oldShare = $(".sharebox"); if (oldShare) oldShare.remove();
+  $("#wTitle").textContent = titles[id] || "Loading title…"; wantTitle(id);
+  $("#wMeta").textContent = when_(id);
+  $("#save").textContent = saved.has(id) ? "★ Saved" : "☆ Save";
+  const at = playlist.indexOf(id);
+  $("#upnext").replaceChildren(...playlist.slice(at + 1, at + 16).map(x => videoCard(x)));
+  try { await playerReady; player.loadVideoById(id); } catch (e) { $("#wTitle").textContent = "The YouTube player couldn't load."; }
+}
+const step = d => { const next = playlist[playlist.indexOf(playing) + d]; if (next) { const mini = $("#watch").classList.contains("mini"); play(next); if (mini) shrink(); } };
+function shrink() { if (playing) $("#watch").className = "mini"; $("#view").hidden = false; }
+function closePlayer() { playing = ""; player?.stopVideo?.(); $("#watch").className = "off"; $("#view").hidden = false; }
+$("#prev").onclick = () => step(-1); $("#nextBtn").onclick = () => step(1); $("#close").onclick = closePlayer; $("#miniClose").onclick = closePlayer;
+$("#wTitle").onclick = () => { if ($("#watch").classList.contains("mini")) play(playing); };
+$("#save").onclick = () => { saved.has(playing) ? saved.delete(playing) : saved.add(playing); store.set("saved", [...saved]); $("#save").textContent = saved.has(playing) ? "★ Saved" : "☆ Save"; };
+// Sandboxed embeds may block both the clipboard and prompt(), so show the link on the page instead.
+$("#share").onclick = async () => {
+  const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname + "?v=" + playing : "https://youtu.be/" + playing;
+  const old = $(".sharebox"); if (old) old.remove();
+  try {
+    await navigator.clipboard.writeText(url);
+    $("#share").textContent = "Copied ✓";
+  } catch (e) {
+    const input = el("input", { type: "text", readOnly: true, value: url });
+    input.setAttribute("aria-label", "Link to this video");
+    const box = el("div", { className: "sharebox" }, el("div", { className: "m", textContent: "Copy this link:" }), input,
+      el("button", { className: "pill", textContent: "Done", onclick: () => box.remove() }));
+    $(".actions").after(box);
+    input.focus(); input.select();
+  }
+  setTimeout(() => $("#share").textContent = "Copy link", 1500);
+};
+
+/* ---------- posts, radio, schedule data ---------- */
+let posts = [], radio = [], postsFailed = false, radioFailed = false, query = "";
+// The sheet has "M/D" and a time, no year: pick the latest year that isn't in the future.
+function when(date, time) {
+  let m = String(date).trim().match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/), y, mo, d;
+  if (m) { mo = +m[1]; d = +m[2]; y = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : 0; }
+  else if ((m = String(date).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else return 0;
+  const t = String(time).match(/(\d{1,2}):(\d{2})\s*(am|pm)?/i);
+  let h = t ? +t[1] : 0; const mi = t ? +t[2] : 0, ap = t && (t[3] || "").toLowerCase();
+  if (ap === "pm" && h < 12) h += 12;
+  if (ap === "am" && h === 12) h = 0;
+  const make = yr => new Date(yr, mo - 1, d, h, mi).getTime();
+  if (y) return make(y);
+  const now = new Date();
+  const ts = make(now.getFullYear());
+  return ts > now.getTime() + 36 * 3600e3 ? make(now.getFullYear() - 1) : ts;
+}
+
+async function loadPosts() {
+  try {
+    const rows = csvRows(await getText(FEED_CSV + "&t=" + Date.now()));
+    const head = rows.shift().map(h => h.trim().toLowerCase());
+    if (!head.includes("content")) throw new Error("No Content column");
+    posts = rows.map((r, i) => {
+      const g = n => (r[head.indexOf(n)] || "").trim();
+      const url = g("website url"), date = g("date"), time = g("time");
+      return {
+        type: "post", key: "post-" + (g("id").replace(/[^\w-]/g, "") || "row" + i),
+        text: g("content").replace(/<br\s*\/?>/gi, "\n"), tags: g("tags").split(/[,;]/).map(t => t.trim().replace(/^#/, "")).filter(Boolean),
+        url: /^https?:\/\//i.test(url) ? url : "", ts: when(date, time), label: [date, time].filter(Boolean).join(" • "),
+        pinned: g("pinned").toUpperCase() === "YES", status: g("status").toLowerCase()
+      };
+    }).filter(p => p.text && p.status !== "hidden" && p.status !== "draft");
+    postsFailed = false;
+  } catch (e) { postsFailed = true; }
+  renderFeed();
+}
+
+// Podcast episodes. rss.com may block direct reads, so public relays are the backup.
+async function loadRadio() {
+  const u = encodeURIComponent(PODCAST);
+  for (const src of [PODCAST, "https://api.allorigins.win/raw?url=" + u, "https://api.codetabs.com/v1/proxy?quest=" + u]) {
+    try {
+      const doc = new DOMParser().parseFromString(await getText(src), "text/xml");
+      const items = [...doc.getElementsByTagName("item")];
+      if (!items.length) continue;
+      const tx = (p, t) => (p.getElementsByTagName(t)[0]?.textContent || "").trim();
+      radio = items.map((it, i) => {
+        const audio = it.getElementsByTagName("enclosure")[0]?.getAttribute("url") || "";
+        const ts = Date.parse(tx(it, "pubDate")) || 0;
+        return { type: "radio", key: "radio-" + (tx(it, "guid").replace(/[^\w-]/g, "") || i), text: tx(it, "title"), tags: ["SparkyFM"],
+          audio, url: tx(it, "link"), ts, label: ts ? new Date(ts).toLocaleDateString() : "", pinned: false };
+      });
+      radioFailed = false;
+      return renderFeed();
+    } catch (e) {}
+  }
+  radioFailed = true;
+  renderFeed();
+}
+
+// New data arrived: redraw only the Posts or Radio screen, and never over something playing.
+function renderFeed() {
+  const busy = [...document.querySelectorAll("#view audio")].some(a => !a.paused) || $("#view iframe");
+  if ((view === "posts" || view === "radio") && !busy) render();
+}
+function rich(text) {
+  const box = el("div", { className: "body" });
+  text.split(/(https?:\/\/[^\s<]+)/).forEach(p => box.append(/^https?:/.test(p) ? el("a", { href: p, textContent: p.replace(/^https?:\/\/(www\.)?/, "").slice(0, 50), target: "_blank", rel: "noopener" }) : p));
+  return box;
+}
+function item(p) {
+  const c = el("article", { className: p.type === "radio" ? "ep" : "post" },
+    el("div", { className: "m", textContent: (p.pinned ? "📌 Pinned · " : "") + (p.type === "radio" ? "SparkyFM" : "JoshTheSparky") + " · " + p.label }), rich(p.text));
+  const id = ytId(p.url) || ytId(p.text);
+  if (id) c.append(videoCard(id, [id]));
+  if (p.audio) c.append(el("audio", { controls: true, preload: "none", src: p.audio, onplay: e => { player?.pauseVideo?.(); document.querySelectorAll("audio").forEach(a => a !== e.target && a.pause()); } }));
+  else if (p.url && !id) c.append(el("a", { href: p.url, textContent: "Open link ↗", target: "_blank", rel: "noopener" }));
+  return c;
+}
+
+/* ---------- live ---------- */
+// Twitch only plays if it is told which websites are showing it.
+function parents() {
+  const hosts = new Set(["joshthesparky.github.io", "sites.google.com", "www.joshthesparky.com", "joshthesparky.com"]);
+  if (location.hostname) hosts.add(location.hostname);
+  const add = u => { try { const x = new URL(u); if (/^https?:$/.test(x.protocol) && x.hostname) hosts.add(x.hostname); } catch (e) {} };
+  try { Array.from(location.ancestorOrigins || []).forEach(add); } catch (e) {}
+  add(document.referrer);
+  // Older browsers don't have ancestorOrigins. Walk up as far as the browser allows.
+  try {
+    let w = window;
+    while (w !== w.parent) { w = w.parent; try { add(w.location.href); } catch (e) { break; } }
+  } catch (e) {}
+  return [...hosts].map(h => "&parent=" + encodeURIComponent(h)).join("");
+}
+
+const LIVE = {
+  Twitch: () => "https://player.twitch.tv/?channel=joshthesparky4&muted=true" + parents(),
+  // Kick and the Restream chat don't use parent parameters.
+  Kick: () => "https://player.kick.com/joshthesparky?muted=true",
+  YouTube: () => "https://www.youtube.com/embed/live_stream?channel=" + CHANNEL
+};
+let platform = "Twitch", isLive = false;
+async function checkLive() {
+  try {
+    const t = (await getText("https://decapi.me/twitch/uptime/joshthesparky4")).trim();
+    isLive = !!t && !/offline|not found|error|unable|invalid|no user/i.test(t);
+    $('[data-v="live"] span:last-child').textContent = isLive ? "LIVE now" : "Live";
+  } catch (e) {}
+}
+
+/* ---------- schedule ---------- */
+const DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
+const easternNow = () => new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
+const minutes = t => { const m = String(t).match(/(\d{1,2}):(\d{2})\s*(am|pm)/i); return m ? (+m[1] % 12 + (/pm/i.test(m[3]) ? 12 : 0)) * 60 + +m[2] : null; };
+async function loadSchedule() {
+  const days = $("#days");
+  try {
+    const rows = csvRows(await getText(SCHEDULE_CSV + "&t=" + Date.now()));
+    let r0 = -1, c0 = -1;
+    rows.some((r, i) => (c0 = r.findIndex(c => c.trim().toUpperCase() === "MONDAY")) >= 0 && (r0 = i) >= 0);
+    if (r0 < 0) throw new Error("No MONDAY header");
+    const names = rows[r0].slice(c0, c0 + 7).map(s => s.trim().toUpperCase());
+    const week = DAYS.map(() => []);
+    rows.slice(r0 + 1).forEach(r => names.forEach((n, c) => {
+      const what = (r[c0 + c] || "").trim(), day = DAYS.indexOf(n);
+      if (what && day >= 0) week[day].push({ time: (r[Math.max(0, c0 - 1)] || "").trim(), what });
+    }));
+    const now = easternNow(), today = (now.getDay() + 6) % 7, mins = now.getHours() * 60 + now.getMinutes();
+    const slot = (s, isToday) => el("div", { className: "slot" + (isToday && minutes(s.time) !== null && minutes(s.time) <= mins ? " passed" : "") },
+      el("span", { textContent: s.time }), el("span", { textContent: s.what }));
+    // Today first, then the rest of the week in order.
+    if (!days.isConnected) return;
+    days.replaceChildren(...DAYS.map((_, k) => {
+      const d = (today + k) % 7;
+      return el("div", { className: "card" + (k ? "" : " pin") }, el("h2", { textContent: (k ? "" : "Today · ") + DAYS[d] }),
+        ...(week[d].length ? week[d].map(s => slot(s, !k)) : [el("div", { className: "m", textContent: "Nothing scheduled" })]));
+    }));
+  } catch (e) {
+    if (days.isConnected) days.replaceChildren(el("p", { textContent: "The schedule couldn't load right now." }));
+  }
+}
+
+/* ================= SCREENS ================= */
+const VIEWS = [["home", "🏠", "Home"], ["shorts", "⚡", "Shorts"], ["series", "📚", "Series"], ["live", "🔴", "Live"], ["posts", "💬", "Posts"], ["radio", "🎙", "Radio"], ["you", "⭐", "Saved"], ["schedule", "🗓", "Schedule"]];
+let view = "home", chip = 0, drawn = 0;
+const chips = (names, pick) => el("div", { className: "chips" }, ...names.map((n, i) => {
+  const b = el("button", { textContent: n, onclick: () => { chip = i; pick(); } }); b.setAttribute("aria-pressed", i === chip); return b;
+}));
+const note = t => el("p", { className: "m", textContent: t });
+function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// Fill a box with the videos from one playlist.
+async function fill(box, list, cls, series, all) {
+  box.replaceChildren(note("Loading videos…"));
+  try {
+    let ids = uniq(await getList(list));
+    if (series?.order === "episode") await titlesReady(ids);
+    ids = orderIds(ids, series);
+    if (all) { await titlesReady(ids); ids = await withoutPodcastCopies(ids); }
+    if (!box.isConnected) return;
+    box.replaceChildren(ids.length ? grid(ids, cls) : note("No videos here yet."));
+  }
+  catch (e) { box.replaceChildren(note("These videos couldn't load right now."), el("button", { className: "pill", textContent: "Try again", onclick: () => fill(box, list, cls, series, all) })); }
+}
+// Wait until every title is known (or the lookups have given up), so sorting by episode number works.
+async function titlesReady(ids) {
+  ids.forEach(wantTitle);
+  for (let i = 0; i < 60 && ids.some(id => !titles[id] && !failedTitles.has(id)); i++) await new Promise(r => setTimeout(r, 250));
+}
+// Show matches straight away, then update as each playlist finishes loading.
+function search(box) {
+  const found = new Set(), q = query;
+  let pending = 0;
+  const draw = () => {
+    if (!box.isConnected) return;
+    const ids = uniq([...found]).filter(id => (titles[id] || "").toLowerCase().includes(q));
+    const words = [...posts, ...radio].filter(p => p.text.toLowerCase().includes(q)).slice(0, 20);
+    box.replaceChildren(el("h2", { textContent: `Results for “${q}”` }), grid(ids), ...words.map(item),
+      note(pending ? "Still searching…" : !ids.length && !words.length ? "Nothing found." : ""));
+  };
+  const lists = [LISTS.videos, LISTS.shorts, LISTS.replays, ...SERIES.map(s => s.list)];
+  pending = lists.length;
+  draw();
+  lists.forEach(l => getList(l).then(ids => ids.forEach(id => found.add(id))).catch(() => {}).finally(() => { pending--; draw(); }));
+}
+function render() {
+  const box = el("div", {}), root = $("#view");
+  root.replaceChildren(box);
+  document.querySelectorAll("#nav button").forEach(b => b.setAttribute("aria-current", !query && b.dataset.v === view));
+  if (query) return search(box);
+  const body = el("div", {});
+  if (view === "home") {
+    const names = ["All", "Latest stream replays", ...SERIES.map(s => s.name)];
+    const tv = el("button", { className: "pill gold", textContent: "📺 Play SparkyTV (shuffle)", onclick: async () => { try { const ids = shuffle(await getList(LISTS.videos)); play(ids[0], ids); } catch (e) {} } });
+    box.append(el("div", { className: "channel" }, el("div", { className: "avatar", textContent: "⚡" }),
+      el("div", { className: "who" }, el("h2", { textContent: "JoshTheSparky", style: "margin:0" }), el("div", { className: "m", textContent: "@joshthesparky4 · NEC study, streams and jobsite life" })), tv,
+      el("a", { className: "pill", textContent: "Subscribe", href: "https://www.youtube.com/@joshthesparky4?sub_confirmation=1", target: "_blank", rel: "noopener", style: "text-decoration:none;color:inherit" })),
+      chips(names, render), body);
+    const s = SERIES[chip - 2];
+    fill(body, chip === 0 ? LISTS.videos : chip === 1 ? LISTS.replays : s.list, "grid", s, chip === 0);
+  } else if (view === "shorts") { box.append(el("h2", { textContent: "Shorts" }), body); fill(body, LISTS.shorts, "grid shorts"); }
+  else if (view === "series") {
+    box.append(el("h2", { textContent: "Series" }), chips(SERIES.map(s => s.name), render), body);
+    fill(body, SERIES[chip].list, "grid", SERIES[chip]);
+  } else if (view === "live") {
+    const names = Object.keys(LIVE);
+    chip = Math.max(0, names.indexOf(platform));
+    box.append(el("h2", { textContent: isLive ? "🔴 Live now" : "Live" }), chips(names, () => { platform = names[chip]; render(); }),
+      iframe(LIVE[platform](), platform + " stream"), note("Blank or offline screen? We're probably off air."), iframe(CHAT, "Live chat", "chat"));
+  } else if (view === "posts" || view === "radio") {
+    const list = (view === "posts" ? posts : radio).slice().sort((a, b) => b.pinned - a.pinned || b.ts - a.ts);
+    const failed = view === "posts" ? postsFailed : radioFailed;
+    box.append(el("h2", { textContent: view === "posts" ? "Posts" : "SparkyFM" }), ...list.slice(0, 40).map(item));
+    if (!list.length) box.append(note(failed ? "Couldn't load this right now." : "Loading…"));
+  } else if (view === "you") {
+    box.append(el("h2", { textContent: "Saved videos" }), saved.size ? grid([...saved].reverse()) : note("Tap ☆ Save under a video and it shows up here, on this device only."));
+  } else {
+    box.append(el("h2", { textContent: "Weekly schedule (Eastern)" }), el("div", { id: "days" }, note("Loading…")), note("The Sparky Newsletter goes out on the 4th of every month."));
+    loadSchedule();
+  }
+}
+function go(v) {
+  view = v; chip = 0; query = ""; $("#search").value = "";
+  if (v === "live") closePlayer(); else shrink();
+  render(); pageTop();
+}
+$("#nav").append(...VIEWS.map(([v, icon, name]) => { const b = el("button", { onclick: () => go(v) }, el("span", { textContent: icon }), el("span", { textContent: name })); b.dataset.v = v; return b; }));
+let timer;
+$("#search").oninput = e => { clearTimeout(timer); timer = setTimeout(() => { query = e.target.value.trim().toLowerCase(); shrink(); render(); }, 400); };
+
+/* ---------- start: ?view=live opens a screen, ?v=ID opens a video ---------- */
+const params = new URLSearchParams(location.search);
+view = VIEWS.some(v => v[0] === params.get("view")) ? params.get("view") : "home";
+render();
+if (/^[\w-]{11}$/.test(params.get("v") || "")) play(params.get("v"), [params.get("v")]);
+loadPosts(); loadRadio(); checkLive();
+setInterval(() => { if (!document.hidden) { loadPosts(); checkLive(); } }, 60000);
+// Look for new uploads every 10 minutes.
+setInterval(() => { if (!document.hidden) { delete cache[LISTS.videos]; loadRadio(); if (view === "home" && !playing && !query && window.scrollY < 100) render(); } }, 600000);
+</script>
+</body>
+</html>
